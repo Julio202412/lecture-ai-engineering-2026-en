@@ -28,11 +28,42 @@ Paste the filtered plan from STEP 3 item 5.
 
 <!-- Proceed in order and submit what you complete. -->
 
-- Progress (Basic / Implementation / Advanced 1 / Advanced 2)
-- Work performed
-- Basic results (operation, access, architecture and monthly estimate)
-- Where you used AI and what you verified yourself
-- Observations and questions
+- Progress: Basic complete (not yet committed/pushed); later levels not started.
+- Work performed: Deployed the baseline app, tested sign-in and a chat response, checked the unauthenticated API response, reviewed Lambda metrics, and verified resource addresses.
+- AI use and verification: AI helped draft this section and checked that the public landing page loads and displays a sign-in form. I signed in, tested a chat response, and reviewed the CloudWatch metrics.
+- Observations and questions: Conversation history increases input-token usage. The inference estimate excludes additional AWS service charges and is based on one observed request.
+
+### Basic
+
+- Progress: Basic results documented; resource addresses verified with `terraform state list`. Submit the file.
+- Log timestamps: `2026-12-06T21:53:51.604000+00:00` (`Bedrock response`) and `2026-12-06T21:53:51.614000+00:00` (`REPORT`)
+- Model: `us.amazon.nova-lite-v1:0`
+- Bedrock usage for one successful request: 3 input tokens, 61 output tokens (64 total); no cache read/write tokens. Stop reason: `end_turn`.
+- Lambda execution time: 5,977.10 ms; cold-start initialization: 356.92 ms; billed duration: 6,335 ms; peak memory: 92 MB of 128 MB.
+- Access:
+  - The static page is publicly reachable through CloudFront; signing in is required to send chat requests.
+  - Only the email addresses configured in `allowed_emails` are provisioned in Cognito. Self-service sign-up is disabled.
+  - `POST /chat` requires a valid Cognito token. The unauthenticated curl test returned HTTP 401; API Gateway rejects it before Lambda runs.
+- Architecture resources verified with `terraform state list`:
+
+| Role | Terraform resource addresses |
+|---|---|
+| CDN | `aws_cloudfront_distribution.website`, `aws_cloudfront_origin_access_control.website` |
+| Static files | `aws_s3_bucket.website`, `aws_s3_bucket_policy.website`, `aws_s3_bucket_public_access_block.website`, `aws_s3_bucket_cors_configuration.website`, `aws_s3_object.frontend[...]`, `aws_s3_object.index_html`, `aws_s3_object.config_js` |
+| Sign-in | `aws_cognito_user_pool.chatbot`, `aws_cognito_user_pool_client.chatbot`, `aws_cognito_user.allowed[...]` |
+| API entry | `aws_api_gateway_rest_api.chatbot`, `aws_api_gateway_resource.chat`, `aws_api_gateway_authorizer.cognito`, `aws_api_gateway_method.chat_post`, `aws_api_gateway_integration.chat_post`, `aws_api_gateway_method.options[...]`, `aws_api_gateway_integration.options[...]`, `aws_api_gateway_method_response.options[...]`, `aws_api_gateway_integration_response.options[...]`, `aws_api_gateway_gateway_response.cors[...]`, `aws_api_gateway_deployment.chatbot`, `aws_api_gateway_stage.prod` |
+| Request handling | `aws_lambda_function.chat`; `aws_lambda_permission.api_gateway` lets API Gateway invoke it |
+| Answers | Bedrock is called by the Lambda using the configured model ID; `aws_iam_role_policy.chat_lambda_bedrock` grants model invocation and, when configured, permission to assume the temporary shared role. Bedrock itself is not a Terraform-managed resource here. |
+| Logs | `aws_cloudwatch_log_group.chat_lambda` |
+
+The separately created Terraform state bucket is the backend and is not part of the app resources managed in this state.
+
+- Monthly inference estimate (before free-tier discounts; excludes Lambda, API Gateway, CloudFront, S3, and CloudWatch charges):
+  - Assumption: 100 users × 10 questions/day × 20 days = 20,000 calls/month.
+  - Rates for `us.amazon.nova-lite-v1:0` in `us-east-1`, checked at [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/): $0.06 per 1M input tokens and $0.24 per 1M output tokens.
+  - Flat-usage estimate using the observed 3 input and 61 output tokens per call: 20,000 × (3 × $0.06 + 61 × $0.24) ÷ 1,000,000 = **$0.2964/month** (about $0.30).
+  - With ten turns of conversation history, estimated average input rises to about 291 tokens/call (3, 67, 131, …, 579). That gives 5.82M input tokens and 1.22M output tokens: (5.82 × $0.06) + (1.22 × $0.24) = **$0.642/month** (about $0.64).
+  - These estimates assume the observed output usage is representative. Conversation history increases input tokens; Lambda, API Gateway, CloudFront, S3, and CloudWatch Logs add charges. Check free-tier eligibility separately.
 
 ### Implementation
 
