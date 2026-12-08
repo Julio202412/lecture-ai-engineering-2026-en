@@ -10,19 +10,7 @@ Paste the filtered plan from STEP 3 item 5.
 - STEP 3 block from `# aws_lambda_function.chat will be created` through the closing brace
 
 ```text
-Plan: 0 to add, 1 to change, 0 to destroy.
 
-# aws_lambda_function.chat will be updated in-place
-  ~ resource "aws_lambda_function" "chat" {
-        id                             = "simplechat-chat"
-      ~ last_modified                  = "2026-12-06T21:22:06.701+0000" -> (known after apply)
-      ~ source_code_hash               = "brxEawySDbKyPxuBaYHMWxOTTst568fAsfmeVyulcu0=" -> "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
-        tags                           = {}
-        # (30 unchanged attributes hidden)
-        # (4 unchanged blocks hidden)
-    }
-
-Plan: 0 to add, 1 to change, 0 to destroy.
 ```
 
 - STEP 4 final apply line
@@ -31,74 +19,55 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 - STEP 5 Lambda logs (filtered using the command in the exercise)
 
 ```text
-Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
-cloudfront_distribution_id = "<CLOUDFRONT_DISTRIBUTION_ID>"
 HTTP/2 401
-
-2026-12-08T15:31:27.755000+00:00 2026/12/08/[$LATEST]ad512cf8e04b4d9eb3733f1910b7bda5 Using model: us.amazon.nova-lite-v1:0
-2026-12-08T15:31:31.809000+00:00 2026/12/08/[$LATEST]ad512cf8e04b4d9eb3733f1910b7bda5 Bedrock response: {"usage":{"inputTokens":7,"outputTokens":67,"totalTokens":74},"stopReason":"end_turn"}
-2026-12-08T15:31:31.815000+00:00 2026/12/08/[$LATEST]ad512cf8e04b4d9eb3733f1910b7bda5 REPORT RequestId: 5ec5df04-cb9a-4878-8a45-5f6ddb6bb1a9 Duration: 6008.92 ms Billed Duration: 6366 ms Memory Size: 128 MB Max Memory Used: 92 MB
+2026-12-06T21:53:47.374000+00:00 2026/12/06/[$LATEST]f39f3c2977c44d67aa3b4d0a7e0970d6 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T21:53:51.604000+00:00 2026/12/06/[$LATEST]f39f3c2977c44d67aa3b4d0a7e0970d6 Bedrock response: {"output": {"message": {"content": [{"text": "Hello, Julio! It's great to meet you. If there's anything you'd like to discuss or any questions you have, feel free to let me know. Whether it's about a specific topic, advice, or just a friendly chat, I'm here to help!"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 61, "totalTokens": 64, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T21:53:51.614000+00:00 2026/12/06/[$LATEST]f39f3c2977c44d67aa3b4d0a7e0970d6 REPORT RequestId: 05e6c88c-f345-43ae-8f37-bba8d32e0901 Duration: 5977.10 ms Billed Duration: 6335 ms Memory Size: 128 MB Max Memory Used: 92 MB Init Duration: 356.92 ms
 ```
 
 - Observations and questions
-
-The app was already represented in Terraform state, so the saved plan changed the
-Lambda in place rather than creating the 36 base resources. The unsigned POST
-request was rejected by API Gateway before Lambda ran. The signed-in browser
-question reached Lambda and returned Nova Lite output in 6.009 seconds.
-The account has a zero-daily-token throttle for direct Bedrock testing, but the
-app can use the configured shared-role fallback.
 
 ## Homework
 
 <!-- Proceed in order and submit what you complete. -->
 
-- Progress (Basic / Implementation / Advanced 1 / Advanced 2)
-- Work performed
-- Basic results (operation, access, architecture and monthly estimate)
-- Where you used AI and what you verified yourself
-- Observations and questions
+- Progress: Basic complete; Implementation, Advanced 1 and Advanced 2 not started.
+- Work performed: Verified the deployed CloudFront page and Cognito-based chat API, tested unauthenticated access, confirmed the Lambda used Nova Lite, reviewed CloudWatch usage and execution metrics, and mapped the deployed Terraform resources.
+- Basic results: The public page returned HTTP 200 from CloudFront. An unauthenticated `POST /chat` returned HTTP 401, so API Gateway's Cognito authorizer rejected the request before Lambda ran. The configured Cognito user can authenticate and make chat requests; addresses outside `allowed_emails` are not provisioned, and the app has no self-service sign-up. Lambda logs confirm successful Bedrock chat calls. At the sampled call, the model returned `end_turn` with 3 input tokens, 61 output tokens and 64 total tokens. Lambda ran for 5,977.10 ms, used 92 MB of 128 MB, billed for 6,335 ms and initialized in 356.92 ms.
+- Where AI was used and what was verified myself: AI helped organize and draft this submission. I independently verified the account, live CloudFront HTTP status, unauthenticated API status, Terraform resource/state addresses and filtered Lambda log values.
+- Observations and questions: Conversation history adds input tokens on later turns. My monthly estimate is based on the first observed request and is only a Bedrock inference estimate; it does not include Lambda, API Gateway, CloudFront, S3 or CloudWatch charges.
 
-- Progress: Basic complete; Implementation, Advanced 1, and Advanced 2 not started.
-- Work performed: configured AWS SSO, created/reused the Terraform state bucket,
-  rebuilt the React frontend, initialized Terraform, planned and applied the
-  saved plan, tested the unauthenticated API, signed in, asked one question,
-  and collected filtered Lambda logs.
-- Basic results:
-  - Operation time: the signed-in question returned at approximately 15:31 UTC
-    on 2026-12-08. Lambda `Duration` was 6008.92 ms, with a 356.14 ms cold-start
-    portion in the report.
-  - Model: `us.amazon.nova-lite-v1:0`.
-  - Usage: 7 input tokens, 67 output tokens, 74 total tokens.
-  - Access: CloudFront is the public entry for the static page. Cognito sign-in
-    is required before the frontend can call `/chat`; only allowlisted emails
-    can receive accounts and sign up is disabled. API Gateway's Cognito
-    authorizer rejects calls without a valid token. The unauthenticated check
-    returned HTTP 401. The page itself can be loaded publicly, but chat/API use
-    requires login.
-  - Architecture: CloudFront (`aws_cloudfront_distribution.website`) serves S3
-    website objects (`aws_s3_bucket.website` and uploaded assets).
-    `aws_cognito_user_pool.chatbot`, its client, and the allowlisted Cognito user
-    handle sign-in. API Gateway (`aws_api_gateway_rest_api.chatbot` and
-    `/chat`) validates the Cognito token, invokes
-    `aws_lambda_function.chat`, and Lambda uses the Nova Lite Bedrock model and
-    writes to `aws_cloudwatch_log_group.chat_lambda`. The IAM role and inline
-    Bedrock policy permit model invocation.
-  - Monthly estimate for 100 users x 10 questions x 20 days = 20,000 calls:
-    using the observed per-call usage and Amazon Nova Lite rates of
-    USD 0.06 per 1M input tokens and USD 0.24 per 1M output tokens:
-    20,000 x (7/1,000,000 x 0.06 + 67/1,000,000 x 0.24) = about USD 0.33/month
-    for inference before discounts. Ongoing conversation history would increase
-    input tokens. Lambda, API Gateway, CloudFront, S3, and CloudWatch Logs add
-    separate charges; the final total depends on duration, response data,
-    requests, transfer, retention, and AWS free-tier eligibility.
-- Where I used AI: I used Copilot to organize the Terraform, AWS CLI, and report
-  steps and to verify command outputs. I verified the AWS account target,
-  Terraform plan/apply, HTTP 401, signed-in browser answer, model, token usage,
-  Lambda duration, and Terraform resource state myself.
-- Observations and questions: Direct Bedrock testing was throttled after the
-  zero daily token allowance was reached. The app log came from a successful
-  signed-in call. No implementation or Advanced work was attempted.
+### Basic
+
+- Progress: Basic complete.
+- Log timestamps: `2026-12-06T21:53:51.604000+00:00` (`Bedrock response`) and `2026-12-06T21:53:51.614000+00:00` (`REPORT`)
+- Model: `us.amazon.nova-lite-v1:0`
+- Bedrock usage for one successful request: 3 input tokens, 61 output tokens (64 total); no cache read/write tokens. Stop reason: `end_turn`.
+- Lambda execution time: 5,977.10 ms; cold-start initialization: 356.92 ms; billed duration: 6,335 ms; peak memory: 92 MB of 128 MB.
+- Access:
+  - The static page is publicly reachable through CloudFront; signing in is required to send chat requests.
+  - Only the email addresses configured in `allowed_emails` are provisioned in Cognito. Self-service sign-up is disabled.
+  - `POST /chat` requires a valid Cognito token. The unauthenticated curl test returned HTTP 401; API Gateway rejects it before Lambda runs.
+- Architecture resources verified with `terraform state list`:
+
+| Role | Terraform resource addresses |
+|---|---|
+| CDN | `aws_cloudfront_distribution.website`, `aws_cloudfront_origin_access_control.website` |
+| Static files | `aws_s3_bucket.website`, `aws_s3_bucket_policy.website`, `aws_s3_bucket_public_access_block.website`, `aws_s3_bucket_cors_configuration.website`, `aws_s3_object.frontend[...]`, `aws_s3_object.index_html`, `aws_s3_object.config_js` |
+| Sign-in | `aws_cognito_user_pool.chatbot`, `aws_cognito_user_pool_client.chatbot`, `aws_cognito_user.allowed[...]` |
+| API entry | `aws_api_gateway_rest_api.chatbot`, `aws_api_gateway_resource.chat`, `aws_api_gateway_authorizer.cognito`, `aws_api_gateway_method.chat_post`, `aws_api_gateway_integration.chat_post`, `aws_api_gateway_method.options[...]`, `aws_api_gateway_integration.options[...]`, `aws_api_gateway_method_response.options[...]`, `aws_api_gateway_integration_response.options[...]`, `aws_api_gateway_gateway_response.cors[...]`, `aws_api_gateway_deployment.chatbot`, `aws_api_gateway_stage.prod` |
+| Request handling | `aws_lambda_function.chat`; `aws_lambda_permission.api_gateway` lets API Gateway invoke it |
+| Answers | Bedrock is called by the Lambda using the configured model ID; `aws_iam_role_policy.chat_lambda_bedrock` grants model invocation and, when configured, permission to assume the temporary shared role. Bedrock itself is not a Terraform-managed resource here. |
+| Logs | `aws_cloudwatch_log_group.chat_lambda` |
+
+The separately created Terraform state bucket is the backend and is not part of the app resources managed in this state.
+
+- Monthly inference estimate (before free-tier discounts; excludes Lambda, API Gateway, CloudFront, S3, and CloudWatch charges):
+  - Assumption: 100 users × 10 questions/day × 20 days = 20,000 calls/month.
+  - Rates for `us.amazon.nova-lite-v1:0` in `us-east-1`, checked at [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/): $0.06 per 1M input tokens and $0.24 per 1M output tokens.
+  - Flat-usage estimate using the observed 3 input and 61 output tokens per call: 20,000 × (3 × $0.06 + 61 × $0.24) ÷ 1,000,000 = **$0.2964/month** (about $0.30).
+  - With ten turns of conversation history, estimated average input rises to about 291 tokens/call (3, 67, 131, …, 579). That gives 5.82M input tokens and 1.22M output tokens: (5.82 × $0.06) + (1.22 × $0.24) = **$0.642/month** (about $0.64).
+  - These estimates assume the observed output usage is representative. Conversation history increases input tokens; Lambda, API Gateway, CloudFront, S3, and CloudWatch Logs add charges. Check free-tier eligibility separately.
 
 ### Implementation
 
