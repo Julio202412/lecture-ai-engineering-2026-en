@@ -19,7 +19,10 @@ Paste the filtered plan from STEP 3 item 5.
 - STEP 5 Lambda logs (filtered using the command in the exercise)
 
 ```text
-
+HTTP/2 401
+2026-12-06T21:53:47.374000+00:00 2026/12/06/[$LATEST]f39f3c2977c44d67aa3b4d0a7e0970d6 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T21:53:51.604000+00:00 2026/12/06/[$LATEST]f39f3c2977c44d67aa3b4d0a7e0970d6 Bedrock response: {"output": {"message": {"content": [{"text": "Hello, Julio! It's great to meet you. If there's anything you'd like to discuss or any questions you have, feel free to let me know. Whether it's about a specific topic, advice, or just a friendly chat, I'm here to help!"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 61, "totalTokens": 64, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T21:53:51.614000+00:00 2026/12/06/[$LATEST]f39f3c2977c44d67aa3b4d0a7e0970d6 REPORT RequestId: 05e6c88c-f345-43ae-8f37-bba8d32e0901 Duration: 5977.10 ms Billed Duration: 6335 ms Memory Size: 128 MB Max Memory Used: 92 MB Init Duration: 356.92 ms
 ```
 
 - Observations and questions
@@ -28,14 +31,15 @@ Paste the filtered plan from STEP 3 item 5.
 
 <!-- Proceed in order and submit what you complete. -->
 
-- Progress: Basic complete (not yet committed/pushed); later levels not started.
-- Work performed: Deployed the baseline app, tested sign-in and a chat response, checked the unauthenticated API response, reviewed Lambda metrics, and verified resource addresses.
-- AI use and verification: AI helped draft this section and checked that the public landing page loads and displays a sign-in form. I signed in, tested a chat response, and reviewed the CloudWatch metrics.
-- Observations and questions: Conversation history increases input-token usage. The inference estimate excludes additional AWS service charges and is based on one observed request.
+- Progress: Basic complete; Implementation, Advanced 1 and Advanced 2 not started.
+- Work performed: Verified the deployed CloudFront page and Cognito-based chat API, tested unauthenticated access, confirmed the Lambda used Nova Lite, reviewed CloudWatch usage and execution metrics, and mapped the deployed Terraform resources.
+- Basic results: The public page returned HTTP 200 from CloudFront. An unauthenticated `POST /chat` returned HTTP 401, so API Gateway's Cognito authorizer rejected the request before Lambda ran. The configured Cognito user can authenticate and make chat requests; addresses outside `allowed_emails` are not provisioned, and the app has no self-service sign-up. Lambda logs confirm successful Bedrock chat calls. At the sampled call, the model returned `end_turn` with 3 input tokens, 61 output tokens and 64 total tokens. Lambda ran for 5,977.10 ms, used 92 MB of 128 MB, billed for 6,335 ms and initialized in 356.92 ms.
+- Where AI was used and what was verified myself: AI helped organize and draft this submission. I independently verified the account, live CloudFront HTTP status, unauthenticated API status, Terraform resource/state addresses and filtered Lambda log values.
+- Observations and questions: Conversation history adds input tokens on later turns. My monthly estimate is based on the first observed request and is only a Bedrock inference estimate; it does not include Lambda, API Gateway, CloudFront, S3 or CloudWatch charges.
 
 ### Basic
 
-- Progress: Basic results documented; resource addresses verified with `terraform state list`. Submit the file.
+- Progress: Basic complete.
 - Log timestamps: `2026-12-06T21:53:51.604000+00:00` (`Bedrock response`) and `2026-12-06T21:53:51.614000+00:00` (`REPORT`)
 - Model: `us.amazon.nova-lite-v1:0`
 - Bedrock usage for one successful request: 3 input tokens, 61 output tokens (64 total); no cache read/write tokens. Stop reason: `end_turn`.
