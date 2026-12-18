@@ -10,7 +10,7 @@
 | # | Question | Judgment (`○` / `△` / `×`) | Short note |
 |---|---|---|---|
 | 1 | What was the deadline for the Lecture 1 homework? | × | The app gave a date that differed from the official deadline: 2026/11/02 09:00. |
-| 2 | What were the main topics covered in Lecture 2? | △ | The response I recorded mentioned LoRA training but was incomplete. Check the full answer. |
+| 2 | What were the main topics covered in Lecture 2? | △ | The response I recorded mentioned LoRA training on a small model, but it did not clearly summarize all Lecture 2 topics. |
 | 3 | According to Lecture 3, what are AI agents, and what do they do? | ○ | The answer matched the lecture content. The trace showed relevant text, but the app rejected the evidence as “not visible.” |
 | 4 | According to Lecture 4, what is model evaluation used for? | △ | The main idea was right, but one sentence about evaluation data was misleading. |
 | 5 | According to Lecture 5, what is a foundation model? | △ | The answer described an LLM’s role in RAG rather than clearly defining a foundation model. |
