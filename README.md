@@ -73,6 +73,10 @@ uv run python -m app.gate --stage 0
 uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
 ```
 
+## Lecture 09 — Run open-quri and test a system-prompt change
+
+See [the English exercise and homework](lectures/09/problem.md) and [the answer template](lectures/09/answer.md). Run open-quri, inspect traces and retrieved chunks, change one part of the system prompt, and compare the before/after results.
+
 ## Structure
 
 ```
